@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Athenaeum — Your Knowledge Base</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F7F5F0;
+    --paper-raised: #FFFFFF;
+    --ink: #1C1B19;
+    --ink-soft: #55524C;
+    --leather: #8B6F47;
+    --leather-dark: #6E5638;
+    --sage: #4A6B5C;
+    --sage-soft: #E4EBE7;
+    --rust: #B8452F;
+    --rust-soft: #F6E4DF;
+    --line: #E2DED3;
+    --radius: 3px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  ::selection { background: var(--leather); color: white; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    height: 100vh;
+  }
+
+  /* ---------- Left rail: the Shelf ---------- */
+  .shelf {
+    background: var(--paper-raised);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .shelf-header {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 2px;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .upload-zone {
+    margin: 20px 24px;
+    border: 1.5px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 22px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--leather);
+    background: #FBF9F5;
+  }
+  .upload-zone-icon { font-size: 20px; margin-bottom: 6px; }
+  .upload-zone-text { font-size: 13px; color: var(--ink-soft); }
+  .upload-zone-text strong { color: var(--leather-dark); font-weight: 600; }
+  #fileInput { display: none; }
+
+  .upload-banner {
+    margin: 0 24px 20px;
+    background: var(--sage-soft);
+    border-left: 3px solid var(--sage);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: none;
+  }
+  .upload-banner.show { display: block; }
+  .upload-banner-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .upload-banner-spinner {
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--sage);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .upload-banner-detail {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .upload-banner-elapsed {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--sage);
+    margin-top: 4px;
+  }
+
+  .shelf-list-header {
+    padding: 0 24px 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .shelf-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 16px 16px;
+  }
+
+  .doc-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .doc-info { min-width: 0; }
+  .doc-name {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .doc-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .doc-remove {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 4px;
+    flex-shrink: 0;
+  }
+  .doc-remove:hover { color: var(--rust); }
+
+  .empty-shelf {
+    padding: 24px 8px;
+    color: var(--ink-soft);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .shelf-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ---------- Right pane: Reading Room ---------- */
+  .reading-room {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .conversation {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px 48px;
+  }
+
+  .conversation-inner {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .welcome {
+    max-width: 560px;
+    margin: 8vh auto 0;
+    text-align: center;
+  }
+  .welcome-title {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .welcome-body {
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+
+  .entry { margin-bottom: 36px; }
+
+  .q-row {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .q-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--leather-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+  .q-text {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .a-block {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--leather);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .a-text {
+    font-size: 14.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+  }
+
+  .sources {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .source-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin-bottom: 2px;
+  }
+  .source-card {
+    background: var(--sage-soft);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .source-card-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--sage);
+    margin-bottom: 3px;
+  }
+  .source-preview { color: var(--ink-soft); line-height: 1.4; }
+
+  .loading-a {
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    font-style: italic;
+  }
+
+  .error-block {
+    background: var(--rust-soft);
+    border-left: 3px solid var(--rust);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    font-size: 13.5px;
+    color: var(--rust);
+  }
+
+  /* ---------- Composer ---------- */
+  .composer {
+    border-top: 1px solid var(--line);
+    background: var(--paper-raised);
+    padding: 18px 48px 24px;
+  }
+  .composer-inner {
+    max-width: 700px;
+    margin: 0 auto;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  #questionInput {
+    flex: 1;
+    resize: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    max-height: 140px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  #questionInput:focus {
+    outline: none;
+    border-color: var(--leather);
+  }
+  #askBtn {
+    background: var(--leather);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px 22px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #askBtn:hover:not(:disabled) { background: var(--leather-dark); }
+  #askBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(0);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 10;
+  }
+  .status-toast.show { opacity: 1; transform: translateX(-50%) translateY(-8px); }
+  .status-toast.error { background: var(--rust); }
+
+  a { color: var(--leather-dark); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+
+  @media (max-width: 780px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .shelf { border-right: none; border-bottom: 1px solid var(--line); max-height: 260px; }
+    .conversation, .composer { padding-left: 20px; padding-right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="shelf">
+    <div class="shelf-header">
+      <div class="brand">Athenaeum</div>
+      <div class="brand-sub">Personal Knowledge Base</div>
+    </div>
+
+    <label class="upload-zone" id="uploadZone" for="fileInput">
+      <div class="upload-zone-icon">＋</div>
+      <div class="upload-zone-text"><strong>Add to your shelf</strong><br>PDF, DOCX, TXT, MD, audio &amp; video</div>
+    </label>
+    <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md,.mp3,.wav,.m4a,.flac,.ogg,.aac,.mp4,.mov,.mkv,.avi,.webm" />
+
+    <div class="upload-banner" id="uploadBanner">
+      <div class="upload-banner-title">
+        <span class="upload-banner-spinner"></span>
+        <span id="uploadBannerTitle">Working…</span>
+      </div>
+      <div class="upload-banner-detail" id="uploadBannerDetail"></div>
+      <div class="upload-banner-elapsed" id="uploadBannerElapsed"></div>
+    </div>
+
+    <div class="shelf-list-header">
+      <span>On the shelf</span>
+      <span id="docCount">0</span>
+    </div>
+    <div class="shelf-list" id="shelfList">
+      <div class="empty-shelf">Nothing here yet — upload a document to begin.</div>
+    </div>
+
+    <div class="shelf-footer" id="shelfFooter">chunks indexed: 0</div>
+  </aside>
+
+  <main class="reading-room">
+    <div class="conversation" id="conversation">
+      <div class="welcome" id="welcome">
+        <div class="welcome-title">Ask your archive anything</div>
+        <div class="welcome-body">
+          Upload PDFs, notes, or transcripts on the left. Everything you add is
+          chunked, embedded, and stored locally — then retrieved on demand to
+          ground every answer in your own material.
+        </div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-inner">
+        <textarea id="questionInput" rows="1" placeholder="Ask a question about your documents…"></textarea>
+        <button id="askBtn">Ask</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="status-toast" id="toast"></div>
+
+<script>
+const API_BASE = '/api';
+
+const shelfList = document.getElementById('shelfList');
+const docCount = document.getElementById('docCount');
+const shelfFooter = document.getElementById('shelfFooter');
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+const conversation = document.getElementById('conversation');
+const welcome = document.getElementById('welcome');
+const questionInput = document.getElementById('questionInput');
+const askBtn = document.getElementById('askBtn');
+const toast = document.getElementById('toast');
+
+function showToast(msg, isError = false) {
+  toast.textContent = msg;
+  toast.className = 'status-toast show' + (isError ? ' error' : '');
+  setTimeout(() => { toast.className = 'status-toast'; }, 3200);
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+async function loadDocuments() {
+  try {
+    const res = await fetch(`${API_BASE}/documents`);
+    const data = await res.json();
+    renderShelf(data.documents || []);
+  } catch (e) {
+    console.error('Failed to load documents', e);
+  }
+}
+
+function renderShelf(docs) {
+  docCount.textContent = docs.length;
+  const totalChunks = docs.reduce((sum, d) => sum + d.chunks, 0);
+  shelfFooter.textContent = `chunks indexed: ${totalChunks}`;
+
+  if (docs.length === 0) {
+    shelfList.innerHTML = '<div class="empty-shelf">Nothing here yet — upload a document to begin.</div>';
+    return;
+  }
+
+  shelfList.innerHTML = docs.map(d => `
+    <div class="doc-card">
+      <div class="doc-info">
+        <div class="doc-name" title="${escapeHtml(d.source)}">${escapeHtml(d.source)}</div>
+        <div class="doc-meta">${d.chunks} chunk${d.chunks === 1 ? '' : 's'}</div>
+      </div>
+      <button class="doc-remove" data-source="${escapeHtml(d.source)}" title="Remove">✕</button>
+    </div>
+  `).join('');
+
+  shelfList.querySelectorAll('.doc-remove').forEach(btn => {
+    btn.addEventListener('click', () => removeDocument(btn.dataset.source));
+  });
+}
+
+async function removeDocument(source) {
+  try {
+    const res = await fetch(`${API_BASE}/documents/${encodeURIComponent(source)}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error((await res.json()).detail || 'Delete failed');
+    showToast(`Removed ${source}`);
+    loadDocuments();
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+const MEDIA_EXT = ['.mp3', '.wav', '.m4a', '.flac', '.ogg', '.aac', '.mp4', '.mov', '.mkv', '.avi', '.webm'];
+
+const uploadBanner = document.getElementById('uploadBanner');
+const uploadBannerTitle = document.getElementById('uploadBannerTitle');
+const uploadBannerDetail = document.getElementById('uploadBannerDetail');
+const uploadBannerElapsed = document.getElementById('uploadBannerElapsed');
+
+let bannerTimerHandle = null;
+
+function showBanner(title, detail) {
+  uploadBannerTitle.textContent = title;
+  uploadBannerDetail.textContent = detail || '';
+  uploadBanner.classList.add('show');
+  const startedAt = Date.now();
+  clearInterval(bannerTimerHandle);
+  bannerTimerHandle = setInterval(() => {
+    const secs = Math.floor((Date.now() - startedAt) / 1000);
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    uploadBannerElapsed.textContent = `Elapsed: ${m}:${s.toString().padStart(2, '0')}`;
+  }, 1000);
+}
+
+function updateBanner(title, detail) {
+  uploadBannerTitle.textContent = title;
+  if (detail !== undefined) uploadBannerDetail.textContent = detail;
+}
+
+function hideBanner() {
+  clearInterval(bannerTimerHandle);
+  uploadBanner.classList.remove('show');
+}
+
+async function checkModelCached() {
+  try {
+    const res = await fetch(`${API_BASE}/transcription-status`);
+    const data = await res.json();
+    return !!data.model_cached;
+  } catch {
+    return true; // if the check itself fails, don't block the upload flow
+  }
+}
+
+async function uploadFile(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const isMedia = MEDIA_EXT.some(ext => file.name.toLowerCase().endsWith(ext));
+
+  let pollHandle = null;
+
+  if (isMedia) {
+    const cached = await checkModelCached();
+    if (!cached) {
+      showBanner(
+        'Downloading transcription model (one-time)…',
+        'About 150MB — this only happens once. Future audio/video uploads will be fast.'
+      );
+      pollHandle = setInterval(async () => {
+        const nowCached = await checkModelCached();
+        if (nowCached) {
+          updateBanner(`Transcribing ${file.name}…`, 'Model ready — converting speech to text now.');
+          clearInterval(pollHandle);
+        }
+      }, 4000);
+    } else {
+      showBanner(`Transcribing ${file.name}…`, 'Converting speech to text locally.');
+    }
+  } else {
+    showToast(`Indexing ${file.name}…`);
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/upload`, { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Upload failed');
+    const label = data.transcribed ? 'Transcribed & added' : 'Added';
+    showToast(`${label} ${file.name} — ${data.chunks_indexed} chunks indexed`);
+    loadDocuments();
+  } catch (e) {
+    showToast(e.message, true);
+  } finally {
+    clearInterval(pollHandle);
+    hideBanner();
+  }
+}
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) {
+    uploadFile(fileInput.files[0]);
+    fileInput.value = '';
+  }
+});
+
+['dragover', 'dragenter'].forEach(evt =>
+  uploadZone.addEventListener(evt, e => { e.preventDefault(); uploadZone.classList.add('dragover'); })
+);
+['dragleave', 'drop'].forEach(evt =>
+  uploadZone.addEventListener(evt, e => { e.preventDefault(); uploadZone.classList.remove('dragover'); })
+);
+uploadZone.addEventListener('drop', e => {
+  const file = e.dataTransfer.files[0];
+  if (file) uploadFile(file);
+});
+
+// auto-grow textarea
+questionInput.addEventListener('input', () => {
+  questionInput.style.height = 'auto';
+  questionInput.style.height = Math.min(questionInput.scrollHeight, 140) + 'px';
+});
+
+questionInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    askQuestion();
+  }
+});
+askBtn.addEventListener('click', askQuestion);
+
+async function askQuestion() {
+  const question = questionInput.value.trim();
+  if (!question) return;
+
+  if (welcome) welcome.remove();
+
+  questionInput.value = '';
+  questionInput.style.height = 'auto';
+  askBtn.disabled = true;
+
+  const entry = document.createElement('div');
+  entry.className = 'entry';
+  entry.innerHTML = `
+    <div class="q-row">
+      <span class="q-label">Q</span>
+      <span class="q-text">${escapeHtml(question)}</span>
+    </div>
+    <div class="a-block"><div class="loading-a">Searching your archive…</div></div>
+  `;
+  conversation.appendChild(entry);
+  conversation.scrollTop = conversation.scrollHeight;
+
+  try {
+    const res = await fetch(`${API_BASE}/query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, top_k: 5 }),
+    });
+    const data = await res.json();
+    const aBlock = entry.querySelector('.a-block');
+
+    if (!res.ok) {
+      aBlock.outerHTML = `<div class="error-block">${escapeHtml(data.detail || 'Something went wrong.')}</div>`;
+      return;
+    }
+
+    let sourcesHtml = '';
+    if (data.sources && data.sources.length) {
+      sourcesHtml = `
+        <div class="sources">
+          <div class="source-label">Sources</div>
+          ${data.sources.map(s => `
+            <div class="source-card">
+              <div class="source-card-top">
+                <span>${escapeHtml(s.source)}</span>
+                <span>${(s.relevance * 100).toFixed(0)}% match</span>
+              </div>
+              <div class="source-preview">${escapeHtml(s.preview)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    aBlock.innerHTML = `<div class="a-text">${escapeHtml(data.answer)}</div>${sourcesHtml}`;
+  } catch (e) {
+    entry.querySelector('.a-block').outerHTML =
+      `<div class="error-block">Couldn't reach the server. Is the backend running?</div>`;
+  } finally {
+    askBtn.disabled = false;
+    conversation.scrollTop = conversation.scrollHeight;
+  }
+}
+
+loadDocuments();
+</script>
+
+</body>
+</html>

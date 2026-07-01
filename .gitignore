@@ -1,0 +1,27 @@
+# === Secrets — NEVER commit ===
+backend/.env
+
+# === Python virtual environment ===
+backend/venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# === Storage (uploads + vector DB) ===
+storage/
+
+# === OS & editor ===
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# === Misc ===
+*.log
+*.tmp
