@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Athenaeum — Your Knowledge Base</title>
+<meta name="description" content="Athenaeum is a personal AI knowledge base. Upload your documents, notes, and media, then ask questions grounded in your own material." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +36,130 @@
 
   ::selection { background: var(--leather); color: white; }
 
+  /* ===== AUTH OVERLAY ===== */
+  #authOverlay {
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    transition: opacity 0.3s;
+  }
+  #authOverlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .auth-card {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 40px 44px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+  }
+
+  .auth-brand {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+    color: var(--ink);
+  }
+  .auth-brand-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  .auth-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+  .auth-tab {
+    flex: 1;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 0;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    margin-bottom: -1px;
+  }
+  .auth-tab.active {
+    color: var(--leather-dark);
+    border-bottom-color: var(--leather);
+  }
+
+  .auth-form { display: flex; flex-direction: column; gap: 16px; }
+  .auth-form.hidden { display: none; }
+
+  .auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .auth-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .auth-input {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    background: var(--paper);
+    color: var(--ink);
+    transition: border-color 0.15s;
+  }
+  .auth-input:focus {
+    outline: none;
+    border-color: var(--leather);
+  }
+
+  .auth-btn {
+    background: var(--leather);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 4px;
+  }
+  .auth-btn:hover:not(:disabled) { background: var(--leather-dark); }
+  .auth-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .auth-error {
+    background: var(--rust-soft);
+    border-left: 3px solid var(--rust);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--rust);
+    display: none;
+  }
+  .auth-error.show { display: block; }
+
+  /* ===== MAIN APP ===== */
   .app {
     display: grid;
     grid-template-columns: 320px 1fr;
@@ -51,23 +176,149 @@
   }
 
   .shelf-header {
-    padding: 28px 24px 20px;
+    padding: 24px 24px 16px;
     border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
   }
+
+  .shelf-brand-block { min-width: 0; }
 
   .brand {
     font-family: 'Fraunces', serif;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 600;
     letter-spacing: -0.01em;
     margin: 0 0 2px;
   }
 
   .brand-sub {
-    font-size: 12px;
+    font-size: 11px;
     color: var(--ink-soft);
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  /* User pill */
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 4px 10px 4px 6px;
+    cursor: pointer;
+    transition: background 0.12s;
+    flex-shrink: 0;
+  }
+  .user-pill:hover { background: var(--sage-soft); }
+  .user-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--leather);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .user-email {
+    font-size: 11px;
+    color: var(--ink-soft);
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- Conversations (chat history) ---------- */
+  .new-chat-btn {
+    margin: 16px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .new-chat-btn:hover { background: #33312C; }
+
+  .conversations-header {
+    padding: 18px 24px 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+  }
+
+  .conversations-list {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 0 16px;
+  }
+
+  .conv-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    margin-bottom: 2px;
+    transition: background 0.12s;
+  }
+  .conv-card:hover { background: #FBF9F5; }
+  .conv-card.active { background: var(--sage-soft); }
+  .conv-title {
+    font-size: 12.5px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+  .conv-card.active .conv-title { font-weight: 600; }
+  .conv-remove {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    padding: 2px 4px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .conv-card:hover .conv-remove { opacity: 1; }
+  .conv-remove:hover { color: var(--rust); }
+
+  .empty-conversations {
+    padding: 10px 8px 6px;
+    color: var(--ink-soft);
+    font-size: 12px;
+  }
+
+  .sidebar-divider {
+    height: 1px;
+    background: var(--line);
+    margin: 18px 24px 0;
   }
 
   .upload-zone {
@@ -319,8 +570,43 @@
   .composer {
     border-top: 1px solid var(--line);
     background: var(--paper-raised);
-    padding: 18px 48px 24px;
+    padding: 12px 48px 24px;
   }
+
+  .mode-row {
+    max-width: 700px;
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mode-toggle {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .mode-btn {
+    background: var(--paper);
+    color: var(--ink-soft);
+    border: none;
+    padding: 5px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .mode-btn.active {
+    background: var(--leather);
+    color: white;
+  }
+  .mode-hint {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
   .composer-inner {
     max-width: 700px;
     margin: 0 auto;
@@ -393,12 +679,69 @@
 </head>
 <body>
 
+<!-- ===== AUTH OVERLAY ===== -->
+<div id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-brand">Athenaeum</div>
+    <div class="auth-brand-sub">Personal Knowledge Base</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="loginTab" onclick="switchAuthTab('login')">Log in</button>
+      <button class="auth-tab" id="signupTab" onclick="switchAuthTab('signup')">Create account</button>
+    </div>
+
+    <!-- Login form -->
+    <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+      <div id="loginError" class="auth-error"></div>
+      <div class="auth-field">
+        <label class="auth-label" for="loginEmail">Email</label>
+        <input class="auth-input" type="email" id="loginEmail" autocomplete="email" required placeholder="you@example.com" />
+      </div>
+      <div class="auth-field">
+        <label class="auth-label" for="loginPassword">Password</label>
+        <input class="auth-input" type="password" id="loginPassword" autocomplete="current-password" required placeholder="••••••••" />
+      </div>
+      <button class="auth-btn" type="submit" id="loginBtn">Log in</button>
+    </form>
+
+    <!-- Signup form -->
+    <form class="auth-form hidden" id="signupForm" onsubmit="handleSignup(event)">
+      <div id="signupError" class="auth-error"></div>
+      <div class="auth-field">
+        <label class="auth-label" for="signupEmail">Email</label>
+        <input class="auth-input" type="email" id="signupEmail" autocomplete="email" required placeholder="you@example.com" />
+      </div>
+      <div class="auth-field">
+        <label class="auth-label" for="signupPassword">Password</label>
+        <input class="auth-input" type="password" id="signupPassword" autocomplete="new-password" required placeholder="Min. 6 characters" minlength="6" />
+      </div>
+      <button class="auth-btn" type="submit" id="signupBtn">Create account</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
 <div class="app">
   <aside class="shelf">
     <div class="shelf-header">
-      <div class="brand">Athenaeum</div>
-      <div class="brand-sub">Personal Knowledge Base</div>
+      <div class="shelf-brand-block">
+        <div class="brand">Athenaeum</div>
+        <div class="brand-sub">Personal Knowledge Base</div>
+      </div>
+      <div class="user-pill" id="userPill" onclick="handleLogout()" title="Click to log out">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span class="user-email" id="userEmail"></span>
+      </div>
     </div>
+
+    <button class="new-chat-btn" id="newChatBtn">＋ New Chat</button>
+
+    <div class="conversations-header">Recent chats</div>
+    <div class="conversations-list" id="conversationsList">
+      <div class="empty-conversations">No conversations yet.</div>
+    </div>
+
+    <div class="sidebar-divider"></div>
 
     <label class="upload-zone" id="uploadZone" for="fileInput">
       <div class="upload-zone-icon">＋</div>
@@ -439,6 +782,13 @@
     </div>
 
     <div class="composer">
+      <div class="mode-row">
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="strictModeBtn" data-mode="strict">Strict</button>
+          <button class="mode-btn" id="expandedModeBtn" data-mode="expanded">Expanded</button>
+        </div>
+        <span class="mode-hint" id="modeHint">Answers only from your documents</span>
+      </div>
       <div class="composer-inner">
         <textarea id="questionInput" rows="1" placeholder="Ask a question about your documents…"></textarea>
         <button id="askBtn">Ask</button>
@@ -452,15 +802,142 @@
 <script>
 const API_BASE = '/api';
 
-const shelfList = document.getElementById('shelfList');
-const docCount = document.getElementById('docCount');
-const shelfFooter = document.getElementById('shelfFooter');
-const fileInput = document.getElementById('fileInput');
-const uploadZone = document.getElementById('uploadZone');
-const conversation = document.getElementById('conversation');
-const welcome = document.getElementById('welcome');
-const questionInput = document.getElementById('questionInput');
-const askBtn = document.getElementById('askBtn');
+// ===== AUTH =====
+
+let currentUser = null; // { id, email } when logged in
+
+function switchAuthTab(tab) {
+  const loginTab = document.getElementById('loginTab');
+  const signupTab = document.getElementById('signupTab');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+
+  if (tab === 'login') {
+    loginTab.classList.add('active');
+    signupTab.classList.remove('active');
+    loginForm.classList.remove('hidden');
+    signupForm.classList.add('hidden');
+  } else {
+    signupTab.classList.add('active');
+    loginTab.classList.remove('active');
+    signupForm.classList.remove('hidden');
+    loginForm.classList.add('hidden');
+  }
+}
+
+function showAuthError(formId, msg) {
+  const el = document.getElementById(formId + 'Error');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function clearAuthError(formId) {
+  const el = document.getElementById(formId + 'Error');
+  el.textContent = '';
+  el.classList.remove('show');
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  clearAuthError('login');
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.textContent = 'Logging in…';
+
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+
+  try {
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+      credentials: 'include',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Login failed.');
+    onLoginSuccess(data);
+  } catch (err) {
+    showAuthError('login', err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Log in';
+  }
+}
+
+async function handleSignup(e) {
+  e.preventDefault();
+  clearAuthError('signup');
+  const btn = document.getElementById('signupBtn');
+  btn.disabled = true;
+  btn.textContent = 'Creating account…';
+
+  const email = document.getElementById('signupEmail').value;
+  const password = document.getElementById('signupPassword').value;
+
+  try {
+    const res = await fetch(`${API_BASE}/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+      credentials: 'include',
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Signup failed.');
+    onLoginSuccess(data);
+  } catch (err) {
+    showAuthError('signup', err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create account';
+  }
+}
+
+async function handleLogout() {
+  if (!confirm('Log out of Athenaeum?')) return;
+  await fetch(`${API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' });
+  currentUser = null;
+  // Reset UI state
+  conversations = [];
+  currentConversationId = null;
+  renderConversationsList();
+  startNewChat();
+  // Show auth overlay again
+  document.getElementById('authOverlay').classList.remove('hidden');
+}
+
+function onLoginSuccess(user) {
+  currentUser = user;
+
+  // Update user pill
+  const initials = (user.email[0] || '?').toUpperCase();
+  document.getElementById('userAvatar').textContent = initials;
+  document.getElementById('userEmail').textContent = user.email;
+
+  // Hide auth overlay
+  document.getElementById('authOverlay').classList.add('hidden');
+
+  // Load user's data
+  loadConversationsFromServer();
+  loadDocuments();
+}
+
+// Check if already logged in on page load
+async function checkSession() {
+  try {
+    const res = await fetch(`${API_BASE}/auth/me`, { credentials: 'include' });
+    if (res.ok) {
+      const user = await res.json();
+      onLoginSuccess(user);
+    }
+    // else: overlay stays visible, user must log in
+  } catch {
+    // network error, leave overlay visible
+  }
+}
+
+// ===== TOAST =====
+
 const toast = document.getElementById('toast');
 
 function showToast(msg, isError = false) {
@@ -475,9 +952,21 @@ function escapeHtml(str) {
   return d.innerHTML;
 }
 
+// ===== DOCUMENTS =====
+
+const shelfList = document.getElementById('shelfList');
+const docCount = document.getElementById('docCount');
+const shelfFooter = document.getElementById('shelfFooter');
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+const conversation = document.getElementById('conversation');
+const questionInput = document.getElementById('questionInput');
+const askBtn = document.getElementById('askBtn');
+
 async function loadDocuments() {
   try {
-    const res = await fetch(`${API_BASE}/documents`);
+    const res = await fetch(`${API_BASE}/documents`, { credentials: 'include' });
+    if (!res.ok) return;
     const data = await res.json();
     renderShelf(data.documents || []);
   } catch (e) {
@@ -512,7 +1001,10 @@ function renderShelf(docs) {
 
 async function removeDocument(source) {
   try {
-    const res = await fetch(`${API_BASE}/documents/${encodeURIComponent(source)}`, { method: 'DELETE' });
+    const res = await fetch(`${API_BASE}/documents/${encodeURIComponent(source)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
     if (!res.ok) throw new Error((await res.json()).detail || 'Delete failed');
     showToast(`Removed ${source}`);
     loadDocuments();
@@ -556,11 +1048,11 @@ function hideBanner() {
 
 async function checkModelCached() {
   try {
-    const res = await fetch(`${API_BASE}/transcription-status`);
+    const res = await fetch(`${API_BASE}/transcription-status`, { credentials: 'include' });
     const data = await res.json();
     return !!data.model_cached;
   } catch {
-    return true; // if the check itself fails, don't block the upload flow
+    return true;
   }
 }
 
@@ -594,7 +1086,11 @@ async function uploadFile(file) {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/upload`, { method: 'POST', body: formData });
+    const res = await fetch(`${API_BASE}/upload`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'Upload failed');
     const label = data.transcribed ? 'Transcribed & added' : 'Added';
@@ -626,7 +1122,6 @@ uploadZone.addEventListener('drop', e => {
   if (file) uploadFile(file);
 });
 
-// auto-grow textarea
 questionInput.addEventListener('input', () => {
   questionInput.style.height = 'auto';
   questionInput.style.height = Math.min(questionInput.scrollHeight, 140) + 'px';
@@ -640,15 +1135,217 @@ questionInput.addEventListener('keydown', e => {
 });
 askBtn.addEventListener('click', askQuestion);
 
+// ===== Answer mode (Strict vs Expanded) =====
+
+const MODE_STORAGE_KEY = 'athenaeum_answer_mode';
+const strictModeBtn = document.getElementById('strictModeBtn');
+const expandedModeBtn = document.getElementById('expandedModeBtn');
+const modeHint = document.getElementById('modeHint');
+
+let answerMode = localStorage.getItem(MODE_STORAGE_KEY) || 'strict';
+
+function applyModeUI() {
+  const isExpanded = answerMode === 'expanded';
+  strictModeBtn.classList.toggle('active', !isExpanded);
+  expandedModeBtn.classList.toggle('active', isExpanded);
+  modeHint.textContent = isExpanded
+    ? 'Uses your documents plus general knowledge, clearly labeled'
+    : 'Answers only from your documents';
+}
+
+function setAnswerMode(mode) {
+  answerMode = mode;
+  try { localStorage.setItem(MODE_STORAGE_KEY, mode); } catch {}
+  applyModeUI();
+}
+
+strictModeBtn.addEventListener('click', () => setAnswerMode('strict'));
+expandedModeBtn.addEventListener('click', () => setAnswerMode('expanded'));
+applyModeUI();
+
+// ===== CONVERSATIONS (server-persisted) =====
+
+const MAX_HISTORY_TURNS = 6;
+const newChatBtn = document.getElementById('newChatBtn');
+const conversationsList = document.getElementById('conversationsList');
+
+let conversations = []; // { id, title, updatedAt, messages: [] }
+let currentConversationId = null;
+
+async function loadConversationsFromServer() {
+  try {
+    const res = await fetch(`${API_BASE}/conversations`, { credentials: 'include' });
+    if (!res.ok) return;
+    const data = await res.json();
+    // Server returns id/title/updatedAt; we need to lazy-load messages on switch
+    conversations = (data.conversations || []).map(c => ({
+      id: c.id,
+      title: c.title,
+      updatedAt: c.updatedAt,
+      messages: null, // loaded on demand
+    }));
+    renderConversationsList();
+  } catch (e) {
+    console.error('Failed to load conversations', e);
+  }
+}
+
+async function fetchConversationMessages(convId) {
+  const res = await fetch(`${API_BASE}/conversations/${convId}`, { credentials: 'include' });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.messages || [];
+}
+
+function renderConversationsList() {
+  if (conversations.length === 0) {
+    conversationsList.innerHTML = '<div class="empty-conversations">No conversations yet.</div>';
+    return;
+  }
+
+  const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt);
+
+  conversationsList.innerHTML = sorted.map(c => `
+    <div class="conv-card ${c.id === currentConversationId ? 'active' : ''}" data-id="${c.id}">
+      <span class="conv-title">${escapeHtml(c.title || 'New conversation')}</span>
+      <button class="conv-remove" data-id="${c.id}" title="Delete">✕</button>
+    </div>
+  `).join('');
+
+  conversationsList.querySelectorAll('.conv-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.classList.contains('conv-remove')) return;
+      switchToConversation(card.dataset.id);
+    });
+  });
+  conversationsList.querySelectorAll('.conv-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteConversation(btn.dataset.id);
+    });
+  });
+}
+
+function startNewChat() {
+  currentConversationId = null;
+  conversation.innerHTML = `
+    <div class="welcome" id="welcome">
+      <div class="welcome-title">Ask your archive anything</div>
+      <div class="welcome-body">
+        Upload PDFs, notes, or transcripts on the left. Everything you add is
+        chunked, embedded, and stored locally — then retrieved on demand to
+        ground every answer in your own material.
+      </div>
+    </div>
+  `;
+  renderConversationsList();
+}
+
+async function switchToConversation(id) {
+  // id from server is an integer; stored as number, but may come as string from dataset
+  const numId = Number(id);
+  const conv = conversations.find(c => c.id === numId);
+  if (!conv) return;
+
+  currentConversationId = numId;
+  conversation.innerHTML = '';
+
+  // Lazy-load messages if not yet fetched
+  if (conv.messages === null) {
+    conv.messages = await fetchConversationMessages(numId);
+  }
+
+  conv.messages.forEach(msg => {
+    const entry = document.createElement('div');
+    entry.className = 'entry';
+    entry.innerHTML = `
+      <div class="q-row">
+        <span class="q-label">Q</span>
+        <span class="q-text">${escapeHtml(msg.question)}</span>
+      </div>
+      <div class="a-block">${renderAnswerHtml(msg)}</div>
+    `;
+    conversation.appendChild(entry);
+  });
+
+  conversation.scrollTop = conversation.scrollHeight;
+  renderConversationsList();
+}
+
+async function deleteConversation(id) {
+  const numId = Number(id);
+  try {
+    await fetch(`${API_BASE}/conversations/${numId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+  } catch {}
+  conversations = conversations.filter(c => c.id !== numId);
+  if (currentConversationId === numId) {
+    startNewChat();
+  } else {
+    renderConversationsList();
+  }
+}
+
+function renderAnswerHtml(data) {
+  let sourcesHtml = '';
+  if (data.sources && data.sources.length) {
+    sourcesHtml = `
+      <div class="sources">
+        <div class="source-label">Sources</div>
+        ${data.sources.map(s => `
+          <div class="source-card">
+            <div class="source-card-top">
+              <span>${escapeHtml(s.source)}</span>
+              <span>${(s.relevance * 100).toFixed(0)}% match</span>
+            </div>
+            <div class="source-preview">${escapeHtml(s.preview)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  return `<div class="a-text">${escapeHtml(data.answer)}</div>${sourcesHtml}`;
+}
+
+newChatBtn.addEventListener('click', startNewChat);
+
 async function askQuestion() {
   const question = questionInput.value.trim();
   if (!question) return;
 
-  if (welcome) welcome.remove();
+  const welcomeEl = document.getElementById('welcome');
+  if (welcomeEl) welcomeEl.remove();
 
   questionInput.value = '';
   questionInput.style.height = 'auto';
   askBtn.disabled = true;
+
+  let isFirstMessage = false;
+
+  // Create a new conversation on the server if needed
+  if (currentConversationId === null) {
+    try {
+      const res = await fetch(`${API_BASE}/conversations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: null }),
+        credentials: 'include',
+      });
+      const newConv = await res.json();
+      conversations.push({ id: newConv.id, title: newConv.title, updatedAt: newConv.updatedAt, messages: [] });
+      currentConversationId = newConv.id;
+      isFirstMessage = true;
+    } catch (err) {
+      showToast('Failed to create conversation.', true);
+      askBtn.disabled = false;
+      return;
+    }
+  }
+
+  const conv = conversations.find(c => c.id === currentConversationId);
+  if (conv.messages === null) conv.messages = [];
 
   const entry = document.createElement('div');
   entry.className = 'entry';
@@ -662,11 +1359,21 @@ async function askQuestion() {
   conversation.appendChild(entry);
   conversation.scrollTop = conversation.scrollHeight;
 
+  const historyForRequest = (conv.messages || [])
+    .slice(-MAX_HISTORY_TURNS)
+    .map(m => ({ question: m.question, answer: m.answer }));
+
   try {
     const res = await fetch(`${API_BASE}/query`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, top_k: 5 }),
+      body: JSON.stringify({
+        question,
+        top_k: 5,
+        history: historyForRequest,
+        mode: answerMode,
+      }),
+      credentials: 'include',
     });
     const data = await res.json();
     const aBlock = entry.querySelector('.a-block');
@@ -676,35 +1383,60 @@ async function askQuestion() {
       return;
     }
 
-    let sourcesHtml = '';
-    if (data.sources && data.sources.length) {
-      sourcesHtml = `
-        <div class="sources">
-          <div class="source-label">Sources</div>
-          ${data.sources.map(s => `
-            <div class="source-card">
-              <div class="source-card-top">
-                <span>${escapeHtml(s.source)}</span>
-                <span>${(s.relevance * 100).toFixed(0)}% match</span>
-              </div>
-              <div class="source-preview">${escapeHtml(s.preview)}</div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
+    aBlock.innerHTML = renderAnswerHtml(data);
 
-    aBlock.innerHTML = `<div class="a-text">${escapeHtml(data.answer)}</div>${sourcesHtml}`;
+    // Save message in memory and on server
+    const msgObj = { question, answer: data.answer, sources: data.sources || [] };
+    conv.messages.push(msgObj);
+    conv.updatedAt = Date.now() / 1000;
+    renderConversationsList();
+
+    // Persist message to server
+    fetch(`${API_BASE}/conversations/${currentConversationId}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(msgObj),
+      credentials: 'include',
+    }).catch(() => {});
+
+    // Auto-generate title for first message
+    if (isFirstMessage) {
+      fetch(`${API_BASE}/generate-title`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, answer: data.answer }),
+        credentials: 'include',
+      })
+        .then(r => r.json())
+        .then(titleData => {
+          if (titleData.title) {
+            conv.title = titleData.title;
+            renderConversationsList();
+            // Persist title to server
+            fetch(`${API_BASE}/conversations/${currentConversationId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: titleData.title }),
+              credentials: 'include',
+            }).catch(() => {});
+          }
+        })
+        .catch(() => {
+          conv.title = question.slice(0, 48);
+          renderConversationsList();
+        });
+    }
   } catch (e) {
     entry.querySelector('.a-block').outerHTML =
-      `<div class="error-block">Couldn't reach the server. Is the backend running?</div>`;
+      `<div class="error-block">Request failed: ${escapeHtml(e.message || 'Unknown error')}. Check the backend terminal for details.</div>`;
   } finally {
     askBtn.disabled = false;
     conversation.scrollTop = conversation.scrollHeight;
   }
 }
 
-loadDocuments();
+// ===== INIT =====
+checkSession();
 </script>
 
 </body>

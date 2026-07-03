@@ -25,7 +25,7 @@ class VectorStore:
         # Runs entirely locally, ~80MB, no API key needed.
         self.embedder = SentenceTransformer("all-MiniLM-L6-v2")
 
-    def add_chunks(self, chunks: List[Dict], doc_id: str) -> int:
+    def add_chunks(self, chunks: List[Dict], doc_id: str, user_id: int) -> int:
         if not chunks:
             return 0
 
@@ -38,6 +38,7 @@ class VectorStore:
                 "source": c["source"],
                 "chunk_index": c["chunk_index"],
                 "doc_id": doc_id,
+                "user_id": user_id,
             }
             for c in chunks
         ]
@@ -47,10 +48,19 @@ class VectorStore:
         )
         return len(chunks)
 
-    def query(self, question: str, top_k: int = 5, source_filter: Optional[str] = None) -> List[Dict]:
+    def query(
+        self,
+        question: str,
+        user_id: int,
+        top_k: int = 5,
+        source_filter: Optional[str] = None,
+    ) -> List[Dict]:
         query_embedding = self.embedder.encode([question]).tolist()
 
-        where = {"source": source_filter} if source_filter else None
+        if source_filter:
+            where = {"$and": [{"user_id": user_id}, {"source": source_filter}]}
+        else:
+            where = {"user_id": user_id}
 
         results = self.collection.query(
             query_embeddings=query_embedding,
@@ -75,9 +85,9 @@ class VectorStore:
                 )
         return hits
 
-    def list_sources(self) -> List[Dict]:
-        """Return distinct documents currently in the knowledge base."""
-        all_items = self.collection.get()
+    def list_sources(self, user_id: int) -> List[Dict]:
+        """Return distinct documents currently in this user's knowledge base."""
+        all_items = self.collection.get(where={"user_id": user_id})
         seen = {}
         for meta in all_items.get("metadatas", []):
             src = meta.get("source", "unknown")
@@ -87,8 +97,10 @@ class VectorStore:
             seen[src]["chunks"] += 1
         return list(seen.values())
 
-    def delete_source(self, source: str) -> int:
-        matching = self.collection.get(where={"source": source})
+    def delete_source(self, source: str, user_id: int) -> int:
+        matching = self.collection.get(
+            where={"$and": [{"user_id": user_id}, {"source": source}]}
+        )
         ids = matching.get("ids", [])
         if ids:
             self.collection.delete(ids=ids)
